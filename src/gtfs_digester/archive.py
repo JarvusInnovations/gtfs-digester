@@ -12,7 +12,7 @@ from typing import Any
 import pyarrow as pa
 
 from .diff import ArchiveDiff, FileDiff, compute_file_diff
-from .file import GTFSFile
+from .file import GTFSFile, _file_from_csv
 from .fingerprint import ArchiveFingerprint
 from .schema import get_schema
 
@@ -37,42 +37,41 @@ class GTFSArchive:
     ) -> GTFSArchive:
         """Load a GTFS archive from a zip file.
 
+        A path is read from disk member by member, not loaded whole. Each
+        member's bytes are read once and released as soon as they are parsed,
+        so the parse holds one member's bytes at a time and never a copy of them.
+
         Args:
             source: Path to zip file, raw bytes, or BytesIO.
         """
         if isinstance(source, (str, Path)):
-            with open(source, "rb") as f:
-                zip_bytes = f.read()
+            zf = zipfile.ZipFile(source)
         elif isinstance(source, bytes):
-            zip_bytes = source
+            zf = zipfile.ZipFile(io.BytesIO(source))
         else:
-            zip_bytes = source.read()
+            zf = zipfile.ZipFile(io.BytesIO(source.read()))
 
-        zf = zipfile.ZipFile(io.BytesIO(zip_bytes))
         files: dict[str, GTFSFile] = {}
+        with zf:
+            for name in sorted(zf.namelist()):
+                if name.endswith("/") or name.startswith(".") or name.startswith("__"):
+                    continue
 
-        for name in sorted(zf.namelist()):
-            if name.endswith("/") or name.startswith(".") or name.startswith("__"):
-                continue
+                # Strip directory prefix (some zips nest files in a subdirectory)
+                basename = name.split("/")[-1]
 
-            # Strip directory prefix (some zips nest files in a subdirectory)
-            basename = name.split("/")[-1]
+                if not basename.endswith(".txt"):
+                    continue
 
-            if not basename.endswith(".txt"):
-                continue
-
-            schema = get_schema(basename)
-            data = zf.read(name)
-            try:
-                gtfs_file = GTFSFile.from_csv_bytes(
-                    filename=basename,
-                    data=data,
-                    schema=schema,
-                )
-                files[basename] = gtfs_file
-            except Exception as e:
-                warnings.warn(f"Skipping {basename}: {e}")
-                continue
+                schema = get_schema(basename)
+                # _file_from_csv takes the bytes out of the list, so they are
+                # freed once parsed rather than held until the next member.
+                contents = [zf.read(name)]
+                try:
+                    files[basename] = _file_from_csv(basename, contents, schema)
+                except Exception as e:
+                    warnings.warn(f"Skipping {basename}: {e}")
+                    continue
 
         return GTFSArchive(files=files)
 
@@ -97,14 +96,9 @@ class GTFSArchive:
                 continue
 
             schema = get_schema(basename)
-            data = txt_file.read_bytes()
+            contents = [txt_file.read_bytes()]
             try:
-                gtfs_file = GTFSFile.from_csv_bytes(
-                    filename=basename,
-                    data=data,
-                    schema=schema,
-                )
-                files[basename] = gtfs_file
+                files[basename] = _file_from_csv(basename, contents, schema)
             except Exception as e:
                 warnings.warn(f"Skipping {basename}: {e}")
                 continue
