@@ -79,7 +79,10 @@ class GTFSFile:
         2. Normalize values (whitespace only, no time zero-padding)
         3. Sort rows lexicographically
 
-        The bytes are read in place, never copied whole.
+        The bytes are read in place, never copied whole. The caller's reference
+        keeps them alive for the whole parse; from_zip and from_directory hold
+        no reference of their own, so there each file's bytes are released as
+        soon as pyarrow has parsed them.
         """
         return _file_from_csv(filename, [data], schema)
 
