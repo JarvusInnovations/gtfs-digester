@@ -75,6 +75,10 @@ CASES = {
     "rows-cr-only": b"stop_id,stop_name\rS1,Main\rS2,Oak",
     "rows-non-utf8": b"stop_id,stop_name\nS1,\xff\xfe\n",
     "rows-short-row": b"stop_id,stop_name\nS1\n",
+    "rows-nul-in-value": b"stop_id,stop_name\nS1,Ma\x00in\nS2,Oak\n",
+    "rows-duplicate-headers": b"stop_id,stop_name,stop_name\nS1,Main,Oak\n",
+    "rows-non-utf8-header": b"stop_id,stop_\xffname\nS1,Main\n",
+    "rows-quoted-header-newline": b'stop_id,"stop\nname"\nS1,Main\n',
 }
 
 FILENAMES = ["stops.txt", "custom_extension.txt"]
