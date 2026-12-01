@@ -1,0 +1,149 @@
+{
+  "recorded_with": "gtfs-digester 0.5.0",
+  "pyarrow": "23.0.1",
+  "feeds": {
+    "google-sample": {
+      "agency.parquet": "d0044b356fd0a018ccd6ac81d4d896e8ed6877e4b1148e44b271e3ab952415e2",
+      "calendar.parquet": "04eff493669fe60bc1aa87991139bf201da27a31524007e702888a476514c932",
+      "calendar_dates.parquet": "58f6d1b838c8726b8afc5b95264591d11491cd114a4a24a2ad25c97c72da2135",
+      "fare_attributes.parquet": "f8a6cdc6537fcf6f1a49b0f5a5b7a0e2821d2c7e82ebd690cb80ce4ea44d5566",
+      "fare_rules.parquet": "e9249aeaf16fea179b1902b9a941ba0482e014a8352cacb28a75dbbba822e677",
+      "frequencies.parquet": "5300b15323f9315e54a5b7521a5ce49904c18db7ba05641ecba00481c1134157",
+      "routes.parquet": "00b43be88b7351391aae9088b7cfb1ad69b716dd3dc9f2b4fe76b704e53aac42",
+      "shapes.parquet": "e915b3f44df43cafd292043c455b7b84394c95c86348b73469e3bf71880cd559",
+      "stops.parquet": "eb101f01b0f9476a650d34a2cec8197e59fab666e515d3782af461cc1e9e0f22",
+      "trips.parquet": "7bfd5ef0f340a473c4db165301ebe0bde0ab5313b18ea6ec51f376ff18e97c60"
+    },
+    "akishima-abus": {
+      "agency.parquet": "5661a66a8e815ca895b0323952191e69fbedeea3bcb6e0e824c754d2bfb6c56a",
+      "calendar.parquet": "4ce728894a2c60aa8f5bcdfbe6531b008511e39e879f994c5c33a2c5abe69d20",
+      "calendar_dates.parquet": "b18d4070503d82b306d61271d483d93059528a18dd650e2aed664e3856a6607f",
+      "fare_attributes.parquet": "fa05f95795982501b1124f6a4f8c0e49b30fb4ba404487c1c169a8b679713843",
+      "fare_rules.parquet": "83adfb6ed3fe545439f8539ac95dca5d1fc47826efee9b22a461eaf553755574",
+      "feed_info.parquet": "90018f06d09bf8b04f8f7b57570146d86dff57a5367b68bd5824f5ccc6513617",
+      "routes.parquet": "7625521fd3a70013728444f9de28655f9a54a4a4b79504fca06104b31080a095",
+      "stop_times.parquet": "d99ecf46fd7b68feb5b5bdf48ae7be314d44920b6ca35a7cb65d146ec1a2fa94",
+      "stops.parquet": "4f274927a20768b46e7f96bafebd42b33deff194441d6b3e264a85a93c4586ae",
+      "transfers.parquet": "6d6aa7d0105cb7ece071c2f5f66e3ea18a2b71317cc6e74a6e3056e10a2f6c3c",
+      "translations.parquet": "7ecc551819c85e432eeb2e43c128f73948e52c65081e9beb48a2787f6712da2d",
+      "trips.parquet": "64dd00764fb3d13089f47ce41ca3628fba9e76e8d16870bee583684a2d7cd508"
+    },
+    "los-reginas": {
+      "agency.parquet": "bc28d331b3b88e334bf3ead4fa3e394df6e8068b36ac4312bc3290fd70642a5d",
+      "calendar.parquet": "f785fe74a0e1db6b9fe05d36a94e6bcbd2d3d457bc6d2140bf54fe8dab4cbaf9",
+      "calendar_dates.parquet": "88e95187daf457da3589f046552182380950404e0c063003e98543be9403d83e",
+      "fare_attributes.parquet": "6e2d3b1417f89eab7e6b8089becbbde4185493982e2a288616ffe07ae65e6126",
+      "fare_rules.parquet": "c209ea43f131f51c7f95e3762b053dde791c98a695cc980761246657700dff1e",
+      "feed_info.parquet": "3995e29acbd278ad2d678e12376ec246ada9d0baa12847d86d44c3aab688a3e3",
+      "routes.parquet": "855c95409044dcbda79fe4bf74f92edb32effd776620b726aca806ca855c898a",
+      "shapes.parquet": "7330aaa83800b765b481ca37fad105b1152be6383aefbb0168458d292dbc6501",
+      "stop_times.parquet": "551ebb32b888a3a1674fe6407e6826485ab49785ee6f3f1d7752965ed3668839",
+      "stops.parquet": "f8c0a64fb1e71b0ca88bb3c25d1da970c8e381d2b42796bee5733b8a22d4beca",
+      "trips.parquet": "55d498971645394b39921761d9bac208cb318cdf49bc0d2c7e524acdb9f899d8"
+    },
+    "mi-teleferico": {
+      "agency.parquet": "9f7bd5178e22849c7ce30f4f77f07a53195b85f968d1eb83b3113fc0af48a5c1",
+      "areas.parquet": "32c1f4f7fd224aff26aa88ebd42a894993bc83d084980a467f342cc23f069e9e",
+      "attributions.parquet": "d313614462a41146a2d8afd0d9f488b4214c222db5139e6272ea4a72150e894f",
+      "calendar.parquet": "f4427cd79cc65d37f687df33f56cbd0914ea1608e497a2d835a3aa3ccaec1108",
+      "calendar_dates.parquet": "c801e647dff63d6fd9198703ea29d618cf2d26fbfa7eddb5be23d8896638d72b",
+      "fare_leg_rules.parquet": "d4f848ab10827a6f082f2fc60005473b147a5c8ce5897e9c27fb4fdbe8a5face",
+      "fare_media.parquet": "3d23a983327c174563e8bac2c458f53c277df83db653499816d87cc7f0b1e968",
+      "fare_products.parquet": "30c825f888f6f989132cab1b60c282cef164baf532a115d8838ca70b829ba589",
+      "fare_transfer_rules.parquet": "62e3ade83ad704671d94dce56caf087363b3e7bf23cd4bad4a83da0a161ceb15",
+      "feed_info.parquet": "70e2102450e2a319fc521896b1ef99150b3cbff633eb8c8451fec081629f0824",
+      "frequencies.parquet": "e69b6825ea60d6ad5305d5f05b47fbd346c6f0fe6517cf13888c26af0456d7ae",
+      "rider_categories.parquet": "b3c65475dc9fecf3493f81b9ae75e94c01f81b65fbc0a37db4fff460ffb72cd5",
+      "routes.parquet": "0b24790e4e74ae0f0eec320cd4d437856c1c4bba3602cc41d5adbd8865df3abe",
+      "shapes.parquet": "b6773208f7a6e8f3c3d80e4e4d3cdc1a222078f3ffbc9b3c43b72ec66c42e4a2",
+      "stop_areas.parquet": "564f2a483cd4c84e4ccf61ef95a684d19322a0ef8e83955b28732081550d1a7b",
+      "stop_times.parquet": "666a195a72cbb554e395af1c6f7b7db481a15858bd7301429326e76b54ce4cbd",
+      "stops.parquet": "13a57f35c6acac5b90df514b5744728a1690ca4b4feb9d49d9a5b4b4ca593675",
+      "translations.parquet": "17fbc9e3d52f357abc63268cc2735d41e78603044c34bf7b42a87d6ae8cceb6d",
+      "trips.parquet": "daec1047103ee80422612b8647964ff54cf64ecb287c43704a2bc72e8e1c910b"
+    },
+    "mv-shuttle": {
+      "agency.parquet": "ff81e1b5341b45611b4b74de1dd009c5d6fde714bc30de8c01f22f6bc865ec17",
+      "calendar.parquet": "d1c24d5f149507c0358a113ef9534c3ff91a8b5dec94e3747075ffb1c2a8a34e",
+      "calendar_attributes.parquet": "1f027e969b60d45fb39a964eaf53493450aef49b623a43810fefb0e85c37d88e",
+      "calendar_dates.parquet": "47dcc86b0608a814cd703dde9caa6955490903b031b9edaf09edc2b90ae33754",
+      "directions.parquet": "fd1eeac49ea6a27de5f3eda2fd5efc158d4c63de934d3281d9f748ed7859d9fd",
+      "fare_attributes.parquet": "8e37e641fadd41e1c2fb2b90382cd94930af237d42c85091a2c032511f2d4535",
+      "feed_info.parquet": "ad8b1e773713d6cc34fbd1616850b6cf73400164b844f2eb54ec62c01650c735",
+      "linked_datasets.parquet": "75cb89eae1ea6954e71281a4c7df9ee39dbcfc4ea68058318b2b621f7d25c633",
+      "route_attributes.parquet": "52ad8636271b825212a6c24aab40a04818b53b66fd5da5fefad332bcbe9f08a7",
+      "routes.parquet": "613ac4561102a57b38ab75f83be993688bebdba6cbfd09084efcc3f92e9287fe",
+      "shapes.parquet": "7d6fa308e64d6c1ae8da076d3aaed2770a1f6a8bddb2db70de11d42be08702fb",
+      "stop_times.parquet": "f1780e90477ec223e028efe24b72a13d516a629e42da7db40a75d614b83829ae",
+      "stops.parquet": "4b0b587328a0b9be8c12612916e7dbeae18646aebb49983cd4c7bc97ff8de58c",
+      "timetable_pages.parquet": "39f4667d63a5a55986ccf2e9f0c3f4c0e674e59d970e1c8f00a9a3bedf1b582b",
+      "timetables.parquet": "178356284d8abfdfe07deaf199f22c0d8aaadbfec76bf2db801bc4945aab8c05",
+      "trips.parquet": "ae0bcb572a4f25f38df32863ee2c7908d8a1cf2362a765141c4ff2cd0178a436"
+    },
+    "sf-bay-ferry": {
+      "agency.parquet": "877ba87cd5be79cf7ae8c5461cbdfd9ed41f764696e16ff16de22ea63a275237",
+      "calendar.parquet": "76d071e18e26849c22cd703b598659018967f49fe5b2a49a671b82c33bc1e390",
+      "calendar_attributes.parquet": "1f725376bc6506fa9934f84e5aa8fa672dae5275be1994ff40b3b453d60a42c3",
+      "calendar_dates.parquet": "efdd28ace8a9d9a960127ebda78ec5148f2b2e46838fa56af1f8a08965e05900",
+      "deadhead_times.parquet": "7a5fa39233687cbd0f2b64413a3c9b3e076b79e9fd4668467da4142b691f4028",
+      "deadheads.parquet": "91fffdc2163ccbc70f422c402a08e5b8d3ba6ec89af84ec8cfc2f3e3e1ef2503",
+      "directions.parquet": "91c2b6f670ec6c75b990cb5a7bf456eba58d8e6880e16d521af56ace4d12363a",
+      "fare_attributes.parquet": "ece0b5d20828b58029d8952e2f852de9d38c04a9170ced8d2863f93f6d95fb67",
+      "fare_rules.parquet": "323f008153193aacdcae6a61d7ebbb254001ccac9e60eae6caa82777489be892",
+      "feed_info.parquet": "8abbd1809a78181eef7756efa5f7f4e1261ff7e56223c6bb5b562e67c1967116",
+      "ops_locations.parquet": "64f40efe869e534bb87518bae3cc023f7f4a475e24c8a68b2af79b26259950f0",
+      "routes.parquet": "e15662128da396bc8a17299cf85e99200aacc1606e67ed42ae7f51a3934059b2",
+      "shapes.parquet": "b9f01629e1f00ab42a4c9f692158710ff175b09945a5dbb7d19f52c1bfb4e4a7",
+      "stop_times.parquet": "264b47214a6c489df26f01d1f3526ff72b881998b3e5c07ef5d095223445cc5c",
+      "stops.parquet": "4a14dee44c450f5bd36fbd0e6ee6954ab277461ee5919566b6910324dee2c8de",
+      "trips.parquet": "b8404a110dbc6685e5314bb9b345f9d581b874a11442b62843ef091188699405"
+    },
+    "zyrardow": {
+      "agency.parquet": "f6cace7f3d1ce330d1b987eb2f0f353b16d175f51c792f94411fdaece6346a4e",
+      "calendar.parquet": "d37ac5a1a64b2c149a6c382f9e65ddfbefc233143eac6138e0f5712cd5acdd7c",
+      "calendar_dates.parquet": "04df9e2ec7250fd0d0978a503b33e8d369dfbfb64ad018eb203cad559a693d11",
+      "feed_info.parquet": "54a545e2e336ef9bd3710ef043845ec307e5d4788ce52bdc1fe88b406e2f5c5a",
+      "routes.parquet": "761b91801a4122b8c76b4aed7782a58d91719ccd9a39d7bd8cd6c0752984b653",
+      "shapes.parquet": "ba1557b042e1c836eaa69ba2b5a3d82ef0ac7fbfee586f28e1530dc1b5bba42e",
+      "stop_times.parquet": "ac3f26531295b32c95b5aad9f6b3e20dfa6c6c02e0fdb11e699e9d7f73406f28",
+      "stops.parquet": "d4b4cb21ec11e9f6e15c746092406ee3774f447cdc54156cc205f78dd0727889",
+      "trips.parquet": "f7de33dc995a1c741825ba4e972fee9ec62f900479bf6c7d9205d5a5b18aa6d2"
+    }
+  },
+  "edge": {
+    "single-column-empty": {
+      "levels.parquet": "52765b7a758a98fa5f0acd75d1787cb8394702d27c68cafca571f42f3fcf12b7",
+      "notes.parquet": "ba1da599867781395c194a15c3ff382a79e221887d4fc18cf21d6ae84027f84a"
+    },
+    "embedded-carriage-return": {
+      "agency.parquet": "ab101a4d24cfd47b11c8fc89d80f92f4de6f3d3367f3a87d5083abe9571b63cc",
+      "stops.parquet": "139180ce99b21fcb3512a92f0f3095c446d1bece9adc6b595d2af56dc801ada8"
+    },
+    "empty-vs-null": {
+      "extra_values.parquet": "b3a0082a0308fba475effbbf7be66d2969e69253643438c8a42c9dd46709cc96",
+      "trips.parquet": "38929199d0f97316bb5bc2a3528f3ca004bc3307e3761eab0d3901be4f5c56ed"
+    },
+    "time-padding": {
+      "frequencies.parquet": "799e6805313ac7b04c35366dcfc5ab11cfe4414e046d8f3d7e0be7b96c153e87",
+      "stop_times.parquet": "d38df52ced5fa9adcfa6b2c5ae2ea3dc697d4269024c216745704bdf9a29af61"
+    },
+    "empty-column-names": {
+      "agency.parquet": "f7332a16c8cc259b652b3e4ce38b33016eecdbd3497e970e0e06a0ef9a4d44f3",
+      "notes.parquet": "289c0bd49b4925b9e4e075e5725f10cdcb87bed434e2bd50acf7e1922379f580",
+      "stops.parquet": "d137b3a006110f79180edfbd9156e724d3d844d47e85ad467ed9f0750bb3446f"
+    }
+  },
+  "arrow": {
+    "arrow-empty-vs-null": {
+      "notes.parquet": "15d78c10b0446111a31942ba81fc5b3c6aea1d5da1589b6a88d795c9e02ea4b2",
+      "trips.parquet": "38929199d0f97316bb5bc2a3528f3ca004bc3307e3761eab0d3901be4f5c56ed"
+    },
+    "arrow-embedded-carriage-return": {
+      "stops.parquet": "725e67b7240a7886f4473b99b5e841684b187d99da0513b86ecbd438f3eaafc2"
+    },
+    "raw-constructor-nulls": {
+      "multi.parquet": "bbf2c5828e0f315727c433cd80e3b6dce35d93a45fd69e3f03f4a041763e3f6d",
+      "single.parquet": "71f621dc511e436e4faa4dd3ea586ec7e307580c8029c6172d80b4d0ed0fea2f"
+    }
+  }
+}

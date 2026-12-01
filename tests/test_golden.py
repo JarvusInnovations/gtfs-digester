@@ -9,19 +9,24 @@ from __future__ import annotations
 
 import json
 
+import pyarrow as pa
 import pytest
 from golden_cases import (
     ARROW_CASES,
     EDGE_CASES,
     FEED_SOURCES,
     GOLDEN,
+    GOLDEN_PARQUET,
     digests,
     load_arrow_case,
     load_edge,
+    load_edge_zip,
     load_feed,
+    parquet_digests,
 )
 
 EXPECTED = json.loads(GOLDEN.read_text())
+EXPECTED_PARQUET = json.loads(GOLDEN_PARQUET.read_text())
 
 
 def _assert_same(actual: dict, expected: dict) -> None:
@@ -53,3 +58,44 @@ class TestGoldenDigests:
             EXPECTED["arrow"]["arrow-empty-vs-null"]["files"]["trips.txt"]
             == EXPECTED["edge"]["empty-vs-null"]["files"]["trips.txt"]
         )
+
+
+class TestEdgeCasesFromZip:
+    """The edge cases loaded from a zip give the same digests as from the directory."""
+
+    @pytest.mark.parametrize("name", EDGE_CASES)
+    def test_edge_case_zip(self, name):
+        _assert_same(digests(load_edge_zip(name)), EXPECTED["edge"][name])
+
+
+@pytest.mark.skipif(
+    pa.__version__ != EXPECTED_PARQUET["pyarrow"],
+    reason=f"parquet hashes recorded under pyarrow {EXPECTED_PARQUET['pyarrow']}",
+)
+class TestGoldenParquet:
+    """write_exploded writes the same parquet bytes as the recorded version.
+
+    Recorded from gtfs-digester 0.5.0, before the parse stopped holding a
+    second copy of each file's bytes.
+    """
+
+    def test_every_fixture_has_a_golden_entry(self):
+        assert sorted(EXPECTED_PARQUET["feeds"]) == sorted(FEED_SOURCES)
+        assert sorted(EXPECTED_PARQUET["edge"]) == sorted(EDGE_CASES)
+        assert sorted(EXPECTED_PARQUET["arrow"]) == sorted(ARROW_CASES)
+
+    @pytest.mark.parametrize("name", sorted(FEED_SOURCES))
+    def test_public_feed(self, name):
+        assert parquet_digests(load_feed(name)) == EXPECTED_PARQUET["feeds"][name]
+
+    @pytest.mark.parametrize("name", EDGE_CASES)
+    def test_edge_case(self, name):
+        assert parquet_digests(load_edge(name)) == EXPECTED_PARQUET["edge"][name]
+
+    @pytest.mark.parametrize("name", EDGE_CASES)
+    def test_edge_case_zip(self, name):
+        assert parquet_digests(load_edge_zip(name)) == EXPECTED_PARQUET["edge"][name]
+
+    @pytest.mark.parametrize("name", sorted(ARROW_CASES))
+    def test_arrow_case(self, name):
+        assert parquet_digests(load_arrow_case(name)) == EXPECTED_PARQUET["arrow"][name]
