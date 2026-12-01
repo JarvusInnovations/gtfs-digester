@@ -8,6 +8,7 @@ normalization, column order or row order fails here.
 from __future__ import annotations
 
 import json
+import os
 
 import pyarrow as pa
 import pytest
@@ -68,21 +69,39 @@ class TestEdgeCasesFromZip:
         _assert_same(digests(load_edge_zip(name)), EXPECTED["edge"][name])
 
 
-@pytest.mark.skipif(
-    pa.__version__ != EXPECTED_PARQUET["pyarrow"],
-    reason=f"parquet hashes recorded under pyarrow {EXPECTED_PARQUET['pyarrow']}",
-)
+def test_every_fixture_has_a_golden_parquet_entry():
+    assert sorted(EXPECTED_PARQUET["feeds"]) == sorted(FEED_SOURCES)
+    assert sorted(EXPECTED_PARQUET["edge"]) == sorted(EDGE_CASES)
+    assert sorted(EXPECTED_PARQUET["arrow"]) == sorted(ARROW_CASES)
+
+
+# Set by the CI jobs that install the locked dependencies. There the installed
+# pyarrow must be the recorded one, so a lock upgrade fails the parquet tests
+# instead of skipping them; re-record golden_parquet.json under the new version.
+LOCKED = os.environ.get("GTFS_DIGESTER_LOCKED") == "1"
+
+
 class TestGoldenParquet:
     """write_exploded writes the same parquet bytes as the recorded version.
 
     Recorded from gtfs-digester 0.5.0, before the parse stopped holding a
-    second copy of each file's bytes.
+    second copy of each file's bytes. Parquet files carry the pyarrow version
+    that wrote them, so the hashes hold only under the recorded version: with
+    another version the tests fail under GTFS_DIGESTER_LOCKED=1 and skip
+    otherwise.
     """
 
-    def test_every_fixture_has_a_golden_entry(self):
-        assert sorted(EXPECTED_PARQUET["feeds"]) == sorted(FEED_SOURCES)
-        assert sorted(EXPECTED_PARQUET["edge"]) == sorted(EDGE_CASES)
-        assert sorted(EXPECTED_PARQUET["arrow"]) == sorted(ARROW_CASES)
+    @pytest.fixture(autouse=True)
+    def _recorded_pyarrow(self):
+        recorded = EXPECTED_PARQUET["pyarrow"]
+        if pa.__version__ == recorded:
+            return
+        message = (
+            f"parquet hashes recorded under pyarrow {recorded}, installed {pa.__version__}"
+        )
+        if LOCKED:
+            pytest.fail(message + "; re-record tests/fixtures/golden_parquet.json")
+        pytest.skip(message)
 
     @pytest.mark.parametrize("name", sorted(FEED_SOURCES))
     def test_public_feed(self, name):

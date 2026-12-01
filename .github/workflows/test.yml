@@ -29,3 +29,7 @@ jobs:
       - run: uv sync --group dev --upgrade
         if: matrix.deps == 'latest'
       - run: uv run pytest tests/ -k "not Real" -v
+        env:
+          # The locked jobs fail, rather than skip, the parquet golden tests when
+          # the installed pyarrow is not the one the hashes were recorded under.
+          GTFS_DIGESTER_LOCKED: ${{ matrix.deps == 'locked' && '1' || '' }}
