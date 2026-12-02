@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import warnings
 from collections.abc import Iterator
 
@@ -77,33 +78,13 @@ class GTFSFile:
         1. Sort columns alphabetically
         2. Normalize values (whitespace only, no time zero-padding)
         3. Sort rows lexicographically
+
+        The bytes are read in place, never copied whole. The caller's reference
+        keeps them alive for the whole parse; from_zip and from_directory hold
+        no reference of their own, so there each file's bytes are released as
+        soon as pyarrow has parsed them.
         """
-        # Strip BOM
-        if data.startswith(b"\xef\xbb\xbf"):
-            data = data[3:]
-
-        # Handle empty files (header-only or completely empty)
-        stripped = data.strip()
-        if not stripped or b"\n" not in stripped:
-            # Empty or header-only CSV — return empty table
-            if stripped:
-                headers = _get_csv_headers(data)
-                empty_table = pa.table({h: pa.array([], type=pa.string()) for h in headers})
-            else:
-                empty_table = pa.table({})
-            return GTFSFile(filename=filename, table=empty_table, schema=schema)
-
-        # Parse CSV — all values as strings
-        headers = _get_csv_headers(data)
-        table = pyarrow.csv.read_csv(
-            io.BytesIO(data),
-            convert_options=pyarrow.csv.ConvertOptions(
-                strings_can_be_null=False,
-                column_types={col: pa.string() for col in headers},
-            ),
-        )
-
-        return GTFSFile.from_arrow_table(filename, table, schema)
+        return _file_from_csv(filename, [data], schema)
 
     @staticmethod
     def from_arrow_table(
@@ -121,41 +102,7 @@ class GTFSFile:
         All columns must be of type `pa.string()` (GTFS convention — all fields
         are strings until interpreted).
         """
-        # Validate + normalize column types. Accept pa.string(),
-        # pa.large_string() (polars `to_arrow()`) and pa.string_view() (the
-        # polars Arrow stream export); reject other types since GTFS fields
-        # are strings until interpreted.
-        cast_needed = False
-        for field in table.schema:
-            if pa.types.is_large_string(field.type) or pa.types.is_string_view(field.type):
-                cast_needed = True
-            elif not pa.types.is_string(field.type):
-                raise TypeError(
-                    f"from_arrow_table expects all columns to be pa.string() "
-                    f"or pa.large_string(), got {field.type} for column "
-                    f"{field.name!r} in {filename}. Convert typed columns "
-                    f"to strings before calling."
-                )
-        if cast_needed:
-            target_schema = pa.schema([pa.field(f.name, pa.string()) for f in table.schema])
-            table = table.cast(target_schema)
-
-        # Short-circuit truly empty tables — matches from_csv_bytes behavior
-        if table.num_columns == 0:
-            return GTFSFile(filename=filename, table=table, schema=schema)
-
-        # Strip column name whitespace
-        clean_names = [name.strip() for name in table.column_names]
-        if clean_names != table.column_names:
-            arrays = [table.column(i) for i in range(table.num_columns)]
-            table = pa.table(dict(zip(clean_names, arrays)))
-
-        if schema is not None:
-            table = _process_known_file(table, schema)
-        else:
-            table = _process_unknown_file(table)
-
-        return GTFSFile(filename=filename, table=table, schema=schema)
+        return _canonical_file(filename, [table], schema)
 
     def fingerprint_hash(self) -> str:
         """Compute the BLAKE3 hash of this file's canonical CSV serialization.
@@ -280,15 +227,120 @@ def _reference_canonical_csv(table: pa.Table) -> bytes:
     return result.encode("utf-8")
 
 
-def _get_csv_headers(data: bytes) -> list[str]:
-    """Extract CSV header names from raw bytes."""
-    first_line = data.split(b"\n", 1)[0].rstrip(b"\r")
+_BOM = b"\xef\xbb\xbf"
+
+# The bytes bytes.strip() removes: ASCII space, tab, LF, CR, VT and FF.
+_WHITESPACE = b" \t\n\r\x0b\x0c"
+_NON_WHITESPACE = re.compile(rb"[^ \t\n\r\x0b\x0c]")
+
+
+def _file_from_csv(filename: str, contents: list[bytes], schema: FileSchema | None) -> GTFSFile:
+    """Parse one CSV file's bytes into a canonical GTFSFile (see from_csv_bytes).
+
+    ``contents`` is a one-item list holding the bytes. They are taken out of the
+    list, so the caller keeps no reference of its own, and they are released as
+    soon as pyarrow has parsed them, before canonicalization. The bytes are read
+    in place: the BOM, the empty-file check and the header row use offsets into
+    them, never a stripped or sliced copy of the whole file.
+    """
+    data = contents.pop()
+    start = len(_BOM) if data.startswith(_BOM) else 0
+
+    # Empty or header-only file (no LF between the first and last
+    # non-whitespace bytes): an empty table, not canonicalized.
+    match = _NON_WHITESPACE.search(data, start)
+    if match is None:
+        return GTFSFile(filename=filename, table=pa.table({}), schema=schema)
+    first = match.start()
+    del match  # a match object keeps a reference to the bytes
+    end = len(data)
+    while data[end - 1] in _WHITESPACE:
+        end -= 1
+    headers = _get_csv_headers(data, start)
+    if data.find(b"\n", first, end) == -1:
+        empty_table = pa.table({h: pa.array([], type=pa.string()) for h in headers})
+        return GTFSFile(filename=filename, table=empty_table, schema=schema)
+
+    # Parse CSV — all values as strings. The parsed table holds no reference
+    # to the bytes, so they are freed here.
+    buffer = pa.py_buffer(data)
+    if start:
+        buffer = buffer.slice(start)
+    tables = [
+        pyarrow.csv.read_csv(
+            pa.BufferReader(buffer),
+            convert_options=pyarrow.csv.ConvertOptions(
+                strings_can_be_null=False,
+                column_types={col: pa.string() for col in headers},
+            ),
+        )
+    ]
+    del data, buffer
+    return _canonical_file(filename, tables, schema)
+
+
+def _canonical_file(filename: str, tables: list[pa.Table], schema: FileSchema | None) -> GTFSFile:
+    """Canonicalize a string-per-column Arrow table (see from_arrow_table).
+
+    ``tables`` is a one-item list holding the table; it is taken out of the
+    list so that, when the caller keeps no reference either, the input table is
+    released once its values are normalized and the normalized table once the
+    rows are sorted. At most two full copies of the table are held at once.
+    """
+    table = tables.pop()
+
+    # Validate + normalize column types. Accept pa.string(),
+    # pa.large_string() (polars `to_arrow()`) and pa.string_view() (the
+    # polars Arrow stream export); reject other types since GTFS fields
+    # are strings until interpreted.
+    cast_needed = False
+    for field in table.schema:
+        if pa.types.is_large_string(field.type) or pa.types.is_string_view(field.type):
+            cast_needed = True
+        elif not pa.types.is_string(field.type):
+            raise TypeError(
+                f"from_arrow_table expects all columns to be pa.string() "
+                f"or pa.large_string(), got {field.type} for column "
+                f"{field.name!r} in {filename}. Convert typed columns "
+                f"to strings before calling."
+            )
+    if cast_needed:
+        target_schema = pa.schema([pa.field(f.name, pa.string()) for f in table.schema])
+        table = table.cast(target_schema)
+
+    # Short-circuit truly empty tables — matches from_csv_bytes behavior
+    if table.num_columns == 0:
+        return GTFSFile(filename=filename, table=table, schema=schema)
+
+    # Strip column name whitespace
+    clean_names = [name.strip() for name in table.column_names]
+    if clean_names != table.column_names:
+        arrays = [table.column(i) for i in range(table.num_columns)]
+        table = pa.table(dict(zip(clean_names, arrays)))
+
+    if schema is not None:
+        table = _normalize_known_file(table, schema)
+        table = _sort_by_primary_key(table, schema)
+        # Warn on duplicate primary keys (real feeds often violate PK constraints)
+        if schema.primary_key:
+            _check_unique_keys(table, schema)
+    else:
+        table = _normalize_unknown_file(table)
+        table = _sort_unknown_file(table)
+
+    return GTFSFile(filename=filename, table=table, schema=schema)
+
+
+def _get_csv_headers(data: bytes, start: int = 0) -> list[str]:
+    """Extract CSV header names from raw bytes, reading the first line from ``start``."""
+    end = data.find(b"\n", start)
+    first_line = data[start:end if end != -1 else len(data)].rstrip(b"\r")
     reader = csv.reader([first_line.decode("utf-8")])
     return [h.strip() for h in next(reader)]
 
 
-def _process_known_file(table: pa.Table, schema: FileSchema) -> pa.Table:
-    """Process a file with a known schema: reorder, preserve unknowns, normalize, sort."""
+def _normalize_known_file(table: pa.Table, schema: FileSchema) -> pa.Table:
+    """Reorder the columns of a file with a known schema (unknowns preserved) and normalize values."""
     input_cols = set(table.column_names)
     known_cols = set(schema.columns)
 
@@ -314,20 +366,11 @@ def _process_known_file(table: pa.Table, schema: FileSchema) -> pa.Table:
     table = pa.table(new_arrays)
 
     # Normalize values
-    table = normalize_table(table)
-
-    # Sort by primary key
-    table = _sort_by_primary_key(table, schema)
-
-    # Warn on duplicate primary keys (real feeds often violate PK constraints)
-    if schema.primary_key:
-        _check_unique_keys(table, schema)
-
-    return table
+    return normalize_table(table)
 
 
-def _process_unknown_file(table: pa.Table) -> pa.Table:
-    """Process a file with no known schema: alphabetical columns, lexicographic sort."""
+def _normalize_unknown_file(table: pa.Table) -> pa.Table:
+    """Sort the columns of a file with no known schema alphabetically and normalize values."""
     # Sort columns alphabetically
     table = table.select(sorted(table.column_names))
 
@@ -341,9 +384,11 @@ def _process_unknown_file(table: pa.Table) -> pa.Table:
     table = pa.table(new_arrays)
 
     # Normalize (whitespace only — no time zero-padding for unknown files)
-    table = normalize_table(table, time_columns=frozenset())
+    return normalize_table(table, time_columns=frozenset())
 
-    # Sort all rows lexicographically by all columns
+
+def _sort_unknown_file(table: pa.Table) -> pa.Table:
+    """Sort all rows of a file with no known schema lexicographically by all columns."""
     if table.num_rows > 0 and table.num_columns > 0:
         sort_keys = [(col, "ascending") for col in table.column_names]
         table = table.sort_by(sort_keys)

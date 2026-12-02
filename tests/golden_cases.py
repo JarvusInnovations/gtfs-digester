@@ -8,17 +8,25 @@ stored ``v1:`` fingerprint, so the test fails on any moved byte.
 
 from __future__ import annotations
 
+import hashlib
+import io
+import tempfile
 import warnings
+import zipfile
 from pathlib import Path
 
 import pyarrow as pa
 
-from gtfs_digester import GTFSArchive, GTFSFile, get_schema
+from gtfs_digester import GTFSArchive, GTFSFile, get_schema, write_exploded
 
 FIXTURES = Path(__file__).parent / "fixtures"
 FEEDS = FIXTURES / "feeds"
 EDGE = FIXTURES / "edge"
 GOLDEN = FIXTURES / "golden_digests.json"
+# SHA-256 of each parquet file write_exploded writes for the same fixtures. The
+# parquet bytes carry the pyarrow version that wrote them, so the file records
+# that version and the test compares only under it.
+GOLDEN_PARQUET = FIXTURES / "golden_parquet.json"
 
 # Real public feeds committed under fixtures/feeds. Each entry records where the
 # zip came from and its license; the zips are committed unmodified.
@@ -142,6 +150,17 @@ def load_edge(name: str) -> GTFSArchive:
         return GTFSArchive.from_directory(EDGE / name)
 
 
+def load_edge_zip(name: str) -> GTFSArchive:
+    """The edge case's files zipped and loaded with from_zip (bytes source)."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted((EDGE / name).glob("*.txt")):
+            zf.writestr(path.name, path.read_bytes())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return GTFSArchive.from_zip(buf.getvalue())
+
+
 def load_arrow_case(name: str) -> GTFSArchive:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -151,6 +170,20 @@ def load_arrow_case(name: str) -> GTFSArchive:
 def digests(archive: GTFSArchive) -> dict:
     fp = archive.fingerprint
     return {"root": fp.root_hash, "files": dict(sorted(fp.files.items()))}
+
+
+def parquet_digests(archive: GTFSArchive) -> dict[str, str]:
+    """SHA-256 of each parquet file write_exploded writes for the archive.
+
+    metadata.json is left out: it records the time it was written.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        write_exploded(archive, tmp, schedule_url="")
+        version_dir = Path(tmp) / f"_feed_digest={archive.fingerprint.root_hash}"
+        return {
+            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in sorted(version_dir.glob("*.parquet"))
+        }
 
 
 def expected_feed_digests() -> dict[str, dict]:
